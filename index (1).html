@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAS Fikih VII Ganjil</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#f3f4f6;color:#111;text-align:center}
+.top{background:#fff;padding:10px;box-shadow:0 1px 6px #0002;position:sticky;top:0}
+.pill{display:inline-block;background:#eef;border-radius:20px;padding:6px 14px;margin:3px;font-weight:700}
+.warn{background:#fee;color:#c00}.time{background:#fef3c7;color:#854d0e}
+.card{background:#fff;border:1px solid #ddd;border-radius:10px;margin:12px;padding:16px;text-align:left}
+.ar{font-size:26px;direction:rtl;text-align:right;line-height:2;margin:8px 0}
+.opt{display:flex;align-items:center;gap:12px;border:2px solid #cbd5e1;border-radius:12px;padding:14px;margin:10px 0;font-weight:700;cursor:pointer}
+.opt.sel{border-color:#2563eb;background:#eff6ff}
+.c{width:26px;height:26px;border-radius:50%;border:2px solid #94a3b8;flex:none}
+.sel .c{background:#2563eb}
+.nav{display:flex;gap:10px;margin:12px}.nav button,.btn{flex:1;padding:14px;border:0;border-radius:10px;color:#fff;font-weight:700;font-size:16px}
+input{width:85%;padding:12px;margin:6px;font-size:16px;border:1px solid #aaa;border-radius:8px}
+.g{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}.g b{padding:12px 0;border-radius:8px;background:#e5e7eb;text-align:center;cursor:pointer}.g .a{background:#2563eb;color:#fff}.g .n{outline:3px solid #f59e0b}.lg span{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 4px 0 8px;vertical-align:middle}
+#siren{display:none;position:fixed;inset:0;background:#b91c1c;color:#fff;z-index:9;flex-direction:column;justify-content:center;font-size:22px;animation:b .5s infinite alternate}
+@keyframes b{to{background:#450a0a}}
+</style></head><body>
+<div id="start"><div class="card" style="margin-top:40px"><h2>SAS Fikih Kelas VII (Ganjil)</h2>
+<p>Bab 1 (Thaharah), 2 (Salat Fardu) &amp; 4 (Salat Berjemaah) • 50 soal • 90 menit<br>Dilarang pindah tab/aplikasi. Pelanggaran → sirine 1 menit. Maks 5 pelanggaran, lalu ujian otomatis dikumpulkan.</p>
+<input id="nm" placeholder="Nama lengkap"><input id="kl" placeholder="Kelas (mis. VII-F)">
+<button class="btn" style="background:#2563eb;width:90%;margin-top:10px" onclick="begin()">Mulai Ujian</button></div></div>
+
+<div id="exam" style="display:none">
+<div class="top"><span class="pill">🕒 <span id="clk">--:--:--</span></span><span class="pill">🔋 <span id="bt">--%</span></span><span class="pill time" id="tm">--:--</span><span class="pill warn">Curang: <b id="vc">0</b>/5</span>
+<div><b id="who"></b> • Progress: <b id="pg"></b>/50</div></div>
+<div class="card" id="q"></div>
+<div class="nav"><button style="background:#f59e0b" onclick="go(-1)">← Sebelumnya</button><button style="background:#2563eb" onclick="go(1)" id="nx">Selanjutnya →</button></div>
+<button class="btn" style="background:#475569;width:calc(100% - 24px);margin:0 12px 12px" onclick="tg()">🗺️ Peta Soal (<span id="un">50</span> belum dikerjakan)</button>
+<div id="map" class="card" style="display:none"></div>
+</div>
+<div id="siren"><div style="font-size:60px">🚨</div>PELANGGARAN TERDETEKSI!<br>Kembali ke ujian.<br>Sirine berhenti dalam <b id="sc">60</b> detik</div>
+<div id="end" style="display:none"><div class="card" style="margin-top:40px"><h2>Ujian selesai</h2><h1 id="sk"></h1><p>Jawaban terkirim ke guru.</p><p>Nomor WhatsApp guru:<br><b style="font-size:22px">085956060301</b></p><a id="wa" class="btn" style="display:none;background:#16a34a;text-decoration:none;padding:14px">Kirim ke WhatsApp Guru</a></div></div>
+
+<script>
+const WA_NUM="6285956060301"; // format internasional tanpa + dan 0 depan
+const CMB_KEY=""; // API key CallMeBot (kirim otomatis ke WhatsApp). Kosong = pakai tombol WhatsApp biasa
+const SHEET_URL=""; // tempel URL Web App Apps Script di sini
+// Format: [soal,[JAWABAN BENAR, salah, salah, salah],arab(opsional)]
+const Q=[
+["Hadis (HR. Muslim) berikut menunjukkan bahwa bersuci adalah ....",["Separuh dari iman","Syarat sah zakat","Pengganti salat","Sunnah sebelum makan"],"الطُّهُورُ شَطْرُ الْإِيمَانِ"],
+["QS. Al-Baqarah: 222 menunjukkan bahwa Allah mencintai ....",["Orang yang bertobat dan menyucikan diri","Orang yang banyak berpuasa","Orang yang berhaji","Orang kaya"],"إِنَّ اللَّهَ يُحِبُّ التَّوَّابِينَ وَيُحِبُّ الْمُتَطَهِّرِينَ"],
+["Kata \"thahuran\" pada QS. Al-Furqan: 48 menunjukkan air yang ....",["Suci dan menyucikan","Suci tetapi tidak menyucikan","Suci dan haram diminum","Najis"],"وَأَنزَلْنَا مِنَ السَّمَاءِ مَاءً طَهُورًا"],
+["Hadis tentang air laut ini menjelaskan bahwa air laut dan bangkai hewan laut ....",["Suci menyucikan dan halal bangkainya","Najis","Suci tetapi tidak menyucikan","Makruh digunakan"],"هُوَ الطَّهُورُ مَاؤُهُ الْحِلُّ مَيْتَتُهُ"],
+["Ukuran dua qullah menurut hadis berikut kira-kira ....",["216 liter","100 liter","500 liter","50 liter"],"إِذَا بَلَغَ الْمَاءُ قُلَّتَيْنِ لَمْ يَحْمِلِ الْخَبَثَ"],
+["Air kurang dari dua qullah terkena najis walau tidak berubah sifatnya, disebut air ....",["Mutanajis","Musta'mal","Mutlak","Musyammas"]],
+["Air teh yang berubah rasa karena tercampur teh termasuk air ....",["Suci tetapi tidak menyucikan","Suci menyucikan","Mutanajis","Musyammas"]],
+["Air yang dipanaskan terik matahari dalam wadah logam (bukan emas/perak) hukumnya ....",["Suci menyucikan tetapi makruh","Najis","Haram","Suci tidak menyucikan"]],
+["Hadis ini menjelaskan cara menyucikan najis ....",["Mughallazhah: tujuh kali, salah satunya dengan tanah","Mukhaffafah: dipercik air","Mutawassithah: tiga kali tanpa tanah","Najis ma'fu: tidak perlu dibersihkan"],"طَهُورُ إِنَاءِ أَحَدِكُمْ إِذَا وَلَغَ فِيهِ الْكَلْبُ أَنْ يَغْسِلَهُ سَبْعَ مَرَّاتٍ أُولَاهُنَّ بِالتُّرَابِ"],
+["Air kencing bayi laki-laki yang belum makan selain ASI cukup dibersihkan dengan ....",["Dipercikkan air hingga merata","Dicuci tujuh kali","Dikeringkan saja","Disamak"]],
+["Pada QS. Al-Ma'idah: 6, anggota wudu yang cukup DIUSAP menurut mazhab Syafi'i adalah ....",["Sebagian kepala","Wajah","Kedua tangan","Seluruh telinga"],"فَاغْسِلُوا وُجُوهَكُمْ وَأَيْدِيَكُمْ إِلَى الْمَرَافِقِ وَامْسَحُوا بِرُءُوسِكُمْ وَأَرْجُلَكُمْ إِلَى الْكَعْبَيْنِ"],
+["Niat wudu dilakukan pada saat ....",["Membasuh bagian pertama wajah","Sebelum memasuki kamar mandi","Setelah mencuci tangan","Setelah mengusap kepala"]],
+["Berikut yang TIDAK membatalkan wudu adalah ....",["Memotong kuku","Tidur berbaring","Keluar angin dari dubur","Pingsan"]],
+["Hadis ini (HR. Bukhari-Muslim) menjadi dalil bahwa wudu adalah ....",["Syarat sah salat","Rukun salat","Sunnah salat","Rukhsah"],"لَا يَقْبَلُ اللَّهُ صَلَاةَ أَحَدِكُمْ إِذَا أَحْدَثَ حَتَّى يَتَوَضَّأَ"],
+["\"Sha'idan thayyiban\" pada QS. An-Nisa: 43 bermakna ....",["Tanah/debu yang suci","Air bersih","Batu najis","Daun kering"],"فَلَمْ تَجِدُوا مَاءً فَتَيَمَّمُوا صَعِيدًا طَيِّبًا"],
+["Tayamum menurut mazhab Syafi'i dilakukan dengan menepukkan tangan ke debu sebanyak ....",["Dua kali (wajah dan tangan)","Satu kali","Tiga kali","Empat kali"]],
+["Fardu mandi wajib adalah ....",["Niat dan meratakan air ke seluruh tubuh","Berkumur dan istinsyak","Mendahulukan yang kanan","Menggosok sela jari"]],
+["Minimal usapan istinja' dengan batu agar sah adalah ....",["Tiga kali usapan","Satu kali","Dua kali","Lima kali"]],
+["Kata \"mauquta\" pada QS. An-Nisa: 103 berarti salat adalah kewajiban yang ....",["Waktunya ditentukan","Bebas waktu","Dilakukan tahunan","Hanya dianjurkan"],"إِنَّ الصَّلَاةَ كَانَتْ عَلَى الْمُؤْمِنِينَ كِتَابًا مَوْقُوتًا"],
+["Waktu salat Zuhur dimulai saat ....",["Matahari tergelincir ke barat","Terbit fajar","Bayangan dua kali benda","Terbenam matahari"]],
+["Awal waktu salat Isya ditandai dengan ....",["Hilangnya mega merah","Terbenam matahari","Tengah malam","Terbit fajar"]],
+["Waktu salat Subuh berakhir saat ....",["Terbit matahari","Fajar kadzib muncul","Matahari tergelincir","Pukul 06.00 tepat"]],
+["Jumlah rakaat salat Magrib dan Subuh berturut-turut adalah ....",["3 dan 2","2 dan 3","4 dan 2","3 dan 3"]],
+["Berikut yang termasuk syarat sah salat, bukan rukun, adalah ....",["Menutup aurat","Takbiratul ihram","Sujud","Duduk tasyahud akhir"]],
+["Hadis (HR. Bukhari) ini menjadi dalil bahwa tata cara salat harus ....",["Mengikuti contoh Rasulullah","Menyesuaikan adat","Bebas","Dipendekkan"],"صَلُّوا كَمَا رَأَيْتُمُونِي أُصَلِّي"],
+["Berikut yang termasuk rukun qauli (ucapan) dalam salat adalah ....",["Membaca Al-Fatihah","Rukuk","Sujud","Berdiri bagi yang mampu"]],
+["Hadis ini menjadi dalil bahwa membaca Al-Fatihah dalam salat hukumnya ....",["Rukun","Sunnah ab'ad","Sunnah haiat","Mubah"],"لَا صَلَاةَ لِمَنْ لَمْ يَقْرَأْ بِفَاتِحَةِ الْكِتَابِ"],
+["Yang dimaksud tuma'ninah adalah ....",["Diam sejenak setelah anggota tubuh tenang pada tiap gerakan","Membaca bacaan dengan cepat","Berdiri lama","Menunduk dalam"]],
+["Berikut yang termasuk sunnah ab'ad dalam salat adalah ....",["Tasyahud awal","Takbiratul ihram","Salam pertama","Rukuk"]],
+["Bacaan saat bangkit dari rukuk menuju i'tidal adalah ....",["Sami'allahu liman hamidah","Allahu akbar","Subhana rabbiyal a'la","Rabbighfirli"]],
+["Hadis (HR. Muslim) ini menunjukkan keutamaan berdoa saat ....",["Sujud","Rukuk","Berdiri","Duduk tasyahud"],"أَقْرَبُ مَا يَكُونُ الْعَبْدُ مِنْ رَبِّهِ وَهُوَ سَاجِدٌ"],
+["Berikut yang termasuk sunnah haiat dalam salat adalah ....", ["Mengangkat kedua tangan saat takbiratul ihram", "Membaca Al-Fatihah", "Salam pertama", "Duduk tasyahud akhir"]],
+["Hadis (HR. Abu Dawud) ini menunjukkan hukum salat lima waktu bagi muslim yang balig dan berakal adalah ....", ["Fardu 'ain", "Fardu kifayah", "Sunnah muakkad", "Mubah"], "خَمْسُ صَلَوَاتٍ كَتَبَهُنَّ اللَّهُ عَلَى الْعِبَادِ"],
+["Hadis (HR. Bukhari) ini menjelaskan bahwa orang yang tidak mampu berdiri dalam salat fardu boleh salat ....", ["Dengan duduk, lalu berbaring miring jika tidak mampu", "Dengan meninggalkan salat", "Dengan menundanya sampai sembuh", "Dengan salat sunnah saja"], "صَلِّ قَائِمًا فَإِنْ لَمْ تَسْتَطِعْ فَقَاعِدًا فَإِنْ لَمْ تَسْتَطِعْ فَعَلَى جَنْبٍ"],
+["Menurut hadis ini, salat berjemaah lebih utama daripada salat sendirian sebanyak ....", ["27 derajat", "7 derajat", "10 derajat", "50 derajat"], "صَلَاةُ الْجَمَاعَةِ أَفْضَلُ مِنْ صَلَاةِ الْفَذِّ بِسَبْعٍ وَعِشْرِينَ دَرَجَةً"],
+["Salat berjemaah paling sedikit terdiri dari ....", ["Imam dan satu makmum", "Imam dan dua makmum", "Tiga orang", "Empat orang"]],
+["QS. Al-Baqarah: 43 ini menjadi dalil anjuran ....", ["Salat berjemaah", "Salat sendirian", "Mengeluarkan zakat", "Menunaikan haji"], "وَارْكَعُوا مَعَ الرَّاكِعِينَ"],
+["Hadis (HR. Bukhari-Muslim) ini bermakna makmum wajib ....", ["Mengikuti imam dan tidak mendahuluinya", "Bergerak bebas", "Mendahului imam", "Membaca lebih keras dari imam"], "إِنَّمَا جُعِلَ الْإِمَامُ لِيُؤْتَمَّ بِهِ فَلَا تَخْتَلِفُوا عَلَيْهِ"],
+["Jika makmum hanya satu orang, ia berdiri di ....", ["Sebelah kanan imam, sedikit mundur", "Sebelah kiri imam", "Tepat di depan imam", "Jauh di belakang imam"]],
+["Jika makmum dua orang atau lebih, mereka berdiri di ....", ["Belakang imam", "Sebelah kanan imam", "Sebelah kiri imam", "Di depan imam"]],
+["Makmum perempuan yang berjemaah bersama makmum laki-laki berdiri di ....", ["Belakang saf laki-laki", "Sebelah imam", "Depan imam", "Bebas di mana saja"]],
+["Imam bagi makmum laki-laki harus ....", ["Laki-laki", "Perempuan", "Anak yang belum mumayyiz", "Orang yang hilang akal"]],
+["Niat makmum untuk mengikuti imam dilakukan ....", ["Bersamaan dengan takbiratul ihram", "Setelah rukuk", "Di akhir salat", "Tidak perlu niat"]],
+["Makmum masbuk dihitung mendapat satu rakaat jika ....", ["Mendapati rukuk bersama imam dengan tuma'ninah", "Takbir saat imam sujud", "Datang setelah imam salam", "Hanya mendengar bacaan imam"]],
+["Hadis (HR. Bukhari-Muslim) ini menunjukkan makmum masbuk setelah imam salam harus ....", ["Berdiri menyempurnakan rakaat yang tertinggal", "Ikut salam bersama imam", "Langsung pulang", "Cukup sujud sahwi"], "مَا أَدْرَكْتُمْ فَصَلُّوا وَمَا فَاتَكُمْ فَأَتِمُّوا"],
+["Jika imam batal wudu di tengah salat, sebaiknya ....", ["Imam mundur dan makmum menunjuk pengganti", "Imam tetap melanjutkan salat", "Semua makmum membatalkan salat", "Makmum meneruskan sendiri tanpa niat"]],
+["Hadis ini menjelaskan, jika imam keliru, makmum laki-laki mengingatkan dengan ....", ["Mengucapkan tasbih (subhanallah)", "Bertepuk tangan", "Berteriak", "Membiarkannya"], "التَّسْبِيحُ لِلرِّجَالِ وَالتَّصْفِيقُ لِلنِّسَاءِ"],
+["Hadis (HR. Bukhari) ini menunjukkan meluruskan saf adalah ....", ["Bagian dari kesempurnaan salat", "Tidak penting", "Boleh direnggangkan", "Hanya untuk salat Jumat"], "سَوُّوا صُفُوفَكُمْ فَإِنَّ تَسْوِيَةَ الصَّفِّ مِنْ تَمَامِ الصَّلَاةِ"],
+["Menurut hadis ini, saf terbaik bagi laki-laki adalah ....", ["Saf pertama", "Saf terakhir", "Saf tengah", "Saf kedua"], "خَيْرُ صُفُوفِ الرِّجَالِ أَوَّلُهَا"],
+["Hadis ini menganjurkan imam untuk ....", ["Meringankan salat karena ada makmum yang lemah", "Memanjangkan bacaan sebisanya", "Terburu-buru tanpa tuma'ninah", "Tidak memedulikan makmum"], "إِذَا صَلَّى أَحَدُكُمْ لِلنَّاسِ فَلْيُخَفِّفْ"],
+];
+let S=[],ans=[],cur=0,viol=0,left=5400,sirenOn=false,name="",kls="",done=false,ac,osc,lastV=0;
+const $=i=>document.getElementById(i);
+function shuf(a){return a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}
+function send(o){if(!SHEET_URL)return;try{fetch(SHEET_URL,{method:"POST",mode:"no-cors",body:JSON.stringify(o)})}catch(e){}}
+function begin(){name=$("nm").value.trim();kls=$("kl").value.trim();if(!name||!kls)return alert("Isi nama dan kelas");
+ S=shuf(Q.map(q=>({q:q[0],ar:q[2],o:shuf(q[1].map((t,i)=>({t,ok:i==0})))})));
+ try{document.documentElement.requestFullscreen()}catch(e){}
+ try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
+ $("start").style.display="none";$("exam").style.display="block";$("who").textContent=name+" | "+kls;
+ window.addEventListener("beforeunload",e=>{if(!done){e.preventDefault();e.returnValue=""}});
+ history.pushState(null,"",location.href);window.addEventListener("popstate",()=>{history.pushState(null,"",location.href);if(!done)v("Tombol kembali")});
+ render();setInterval(tick,1000);clock();setInterval(clock,1000);batt();send({type:"mulai",nama:name,kelas:kls});
+ setTimeout(()=>{window.addEventListener("blur",()=>v("Keluar jendela"));document.addEventListener("visibilitychange",()=>{if(document.hidden)v("Pindah tab/aplikasi")});document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)v("Keluar fullscreen")})},1500);
+ document.addEventListener("contextmenu",e=>e.preventDefault());["copy","cut","paste"].forEach(k=>document.addEventListener(k,e=>e.preventDefault()))}
+function clock(){$("clk").textContent=new Date().toLocaleTimeString("id-ID",{hour12:false}).replace(/\./g,":")}
+function batt(){if(!navigator.getBattery){$("bt").textContent="n/a";return}
+ navigator.getBattery().then(b=>{const u=()=>{$("bt").textContent=Math.round(b.level*100)+"%"+(b.charging?" ⚡":"")};u();b.addEventListener("levelchange",u);b.addEventListener("chargingchange",u)}).catch(()=>{$("bt").textContent="n/a"})}
+function render(){const s=S[cur];let h=`<small>Soal ${cur+1} • Pilihan Ganda</small><hr><p>${s.q}</p>`;
+ if(s.ar)h+=`<div class="ar">${s.ar}</div>`;
+ s.o.forEach((o,i)=>h+=`<div class="opt ${ans[cur]===i?'sel':''}" onclick="pick(${i})"><span class="c"></span>${"ABCD"[i]}. ${o.t}</div>`);
+ $("q").innerHTML=h;$("pg").textContent=ans.filter(x=>x!==undefined).length;$("nx").textContent=cur==49?"Kumpulkan ✓":"Selanjutnya →";drawMap();scrollTo(0,0)}
+function drawMap(){const k=ans.filter(x=>x!==undefined).length;$("un").textContent=50-k;
+ let h='<b>Peta Soal</b><div class="lg"><span style="background:#2563eb"></span>Sudah<span style="background:#e5e7eb"></span>Belum<span style="outline:3px solid #f59e0b"></span>Sekarang</div><div class="g">';
+ for(let i=0;i<50;i++)h+=`<b class="${ans[i]!==undefined?'a':''} ${i==cur?'n':''}" onclick="jump(${i})">${i+1}</b>`;
+ $("map").innerHTML=h+'</div>'}
+function tg(){const m=$("map");m.style.display=m.style.display=="none"?"block":"none";if(m.style.display=="block")m.scrollIntoView({behavior:"smooth"})}
+function jump(i){cur=i;$("map").style.display="none";render()}
+function pick(i){ans[cur]=i;render()}
+function go(d){if(cur==49&&d==1){const u=50-ans.filter(x=>x!==undefined).length;if(confirm(u?u+" soal belum dikerjakan. Tetap kumpulkan?":"Kumpulkan jawaban?"))finish();return}cur=Math.max(0,Math.min(49,cur+d));render()}
+function tick(){if(done)return;left--;const m=Math.floor(left/60),s=left%60;$("tm").textContent="⏳ "+m+":"+String(s).padStart(2,"0");if(left<=0)finish()}
+function v(why){const n=Date.now();if(done||sirenOn||n-lastV<3000)return;lastV=n;viol++;$("vc").textContent=viol;send({type:"pelanggaran",nama:name,kelas:kls,ke:viol,alasan:why});
+ if(viol>=5){finish();return}siren()}
+function siren(){sirenOn=true;$("siren").style.display="flex";let t=60;$("sc").textContent=t;
+ try{osc=ac.createOscillator();const g=ac.createGain();g.gain.value=1;osc.type="square";osc.connect(g);g.connect(ac.destination);osc.start();
+ var lf=setInterval(()=>{osc.frequency.value=(Date.now()%800<400)?700:1100},50)}catch(e){}
+ if(navigator.vibrate)navigator.vibrate([500,200,500,200,500]);
+ const iv=setInterval(()=>{t--;$("sc").textContent=t;if(t<=0){clearInterval(iv);clearInterval(lf);try{osc.stop()}catch(e){}sirenOn=false;$("siren").style.display="none";try{document.documentElement.requestFullscreen()}catch(e){}}},1000)}
+function finish(){if(done)return;done=true;let sc=0;S.forEach((s,i)=>{if(ans[i]!==undefined&&s.o[ans[i]].ok)sc++});
+ const nilai=Math.round(sc*2);try{osc.stop()}catch(e){}
+ send({type:"selesai",nama:name,kelas:kls,benar:sc,nilai,pelanggaran:viol,jawaban:S.map((s,i)=>ans[i]===undefined?"-":"ABCD"[ans[i]]+(s.o[ans[i]].ok?"✓":"✗")).join(" ")});
+ $("exam").style.display="none";$("siren").style.display="none";$("end").style.display="block";$("sk").textContent="Nilai: "+nilai;
+ const msg="HASIL SAS FIKIH VII\nNama: "+name+"\nKelas: "+kls+"\nBenar: "+sc+"/50\nNilai: "+nilai+"\nPelanggaran: "+viol+"/5\nJawaban: "+S.map((s,i)=>ans[i]===undefined?"-":"ABCD"[ans[i]]+(s.o[ans[i]].ok?"✓":"✗")).join(" ");
+ const wa="https://wa.me/"+WA_NUM+"?text="+encodeURIComponent(msg);
+ $("wa").href=wa;$("wa").style.display="block";
+ if(CMB_KEY){try{fetch("https://api.callmebot.com/whatsapp.php?phone=%2B"+WA_NUM+"&text="+encodeURIComponent(msg)+"&apikey="+CMB_KEY,{mode:"no-cors"})}catch(e){}}
+ else setTimeout(()=>{location.href=wa},2500)}
+</script></body></html>
